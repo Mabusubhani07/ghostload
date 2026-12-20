@@ -1,0 +1,49 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "https://ghostload.io/schemas/v1/lifecycle-event.schema.json",
+  "title": "GhostloadLifecycleEventV1",
+  "type": "object",
+  "required": ["schemaVersion", "eventId", "eventType", "eventTimestamp", "serviceName", "operationId"],
+  "properties": {
+    "schemaVersion": { "const": "1.0" },
+    "eventId": { "type": "string", "minLength": 1, "maxLength": 128 },
+    "eventType": {
+      "type": "string",
+      "enum": [
+        "OPERATION_STARTED",
+        "OPERATION_COMPLETED",
+        "OPERATION_CANCELLED",
+        "RESULT_REGISTERED",
+        "RESULT_CONSUMED",
+        "RESULT_DISCARDED",
+        "DEPENDENCY_REGISTERED",
+        "OUTCOME_ACHIEVED",
+        "BACKGROUND_JOB_REGISTERED",
+        "BACKGROUND_JOB_INVALIDATED",
+        "CACHE_ACCESSED"
+      ]
+    },
+    "eventTimestamp": { "type": "string", "format": "date-time" },
+    "serviceName": { "type": "string", "minLength": 1, "maxLength": 128 },
+    "operationId": { "type": "string", "minLength": 1, "maxLength": 128 },
+    "operationName": { "type": "string", "maxLength": 256 },
+    "traceId": { "type": "string", "maxLength": 64 },
+    "spanId": { "type": "string", "maxLength": 32 },
+    "parentSpanId": { "type": "string", "maxLength": 32 },
+    "resultId": { "type": "string", "maxLength": 128 },
+    "consumerId": { "type": "string", "maxLength": 128 },
+    "jobId": { "type": "string", "maxLength": 128 },
+    "messageId": { "type": "string", "maxLength": 128 },
+    "idempotencyKey": { "type": "string", "maxLength": 128 },
+    "resourceId": { "type": "string", "maxLength": 128 },
+    "cancellationReason": { "type": "string", "maxLength": 256 },
+    "mandatorySideEffect": { "type": "boolean" },
+    "durationMs": { "type": "integer", "minimum": 0 },
+    "cpuTimeMs": { "type": "integer", "minimum": 0 },
+    "allocatedBytes": { "type": "integer", "minimum": 0 },
+    "attributes": {
+      "type": "object",
+      "additionalProperties": { "type": "string" }
+    }
+  }
+}

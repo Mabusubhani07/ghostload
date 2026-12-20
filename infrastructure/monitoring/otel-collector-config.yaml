@@ -1,0 +1,29 @@
+receivers:
+  otlp:
+    protocols:
+      grpc:
+        endpoint: 0.0.0.0:4317
+      http:
+        endpoint: 0.0.0.0:4318
+
+processors:
+  memory_limiter:
+    check_interval: 1s
+    limit_mib: 512
+  batch:
+    timeout: 1s
+    send_batch_size: 256
+
+exporters:
+  otlphttp/ghostload:
+    endpoint: http://host.docker.internal:8080/api/v1/telemetry/otlp
+    encoding: json
+    headers:
+      X-Ghostload-Key: "${GHOSTLOAD_INGESTION_KEY}"
+
+service:
+  pipelines:
+    traces:
+      receivers: [otlp]
+      processors: [memory_limiter, batch]
+      exporters: [otlphttp/ghostload]

@@ -1,0 +1,12 @@
+server:
+  port: ${WORKLOAD_SAMPLE_PORT:8091}
+
+spring:
+  application:
+    name: catalog-query-service
+
+ghostload:
+  lab:
+    control-plane-url: ${GHOSTLOAD_CONTROL_PLANE_URL:http://localhost:8080}
+    api-key: ${GHOSTLOAD_INGESTION_KEY:}
+    service-name: catalog-query-service

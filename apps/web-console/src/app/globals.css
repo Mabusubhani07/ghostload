@@ -1,0 +1,62 @@
+@import "tailwindcss";
+@import "@xyflow/react/dist/style.css";
+
+:root {
+  --bg-main: #080B10;
+  --bg-secondary: #0D1117;
+  --bg-elevated: #121821;
+  --border-subtle: #232B36;
+  --text-primary: #E6EDF3;
+  --text-secondary: #8B98A9;
+  --accent-primary: #65E6B4;
+  --accent-info: #63A7FF;
+  --accent-warning: #E6B450;
+  --accent-critical: #FF6467;
+  --accent-graph: #A78BFA;
+}
+
+[data-theme="light"] {
+  --bg-main: #F6F8FA;
+  --bg-secondary: #FFFFFF;
+  --bg-elevated: #F0F3F6;
+  --border-subtle: #D0D7DE;
+  --text-primary: #1F2328;
+  --text-secondary: #59636E;
+  --accent-primary: #0F9D6E;
+  --accent-info: #1F6FEB;
+  --accent-warning: #B37400;
+  --accent-critical: #D1242F;
+  --accent-graph: #6E40C9;
+}
+
+* {
+  box-sizing: border-box;
+}
+
+html, body {
+  margin: 0;
+  padding: 0;
+  background-color: var(--bg-main);
+  color: var(--text-primary);
+  font-family: var(--font-inter), -apple-system, BlinkMacSystemFont, "Segoe UI", sans-serif;
+  -webkit-font-smoothing: antialiased;
+}
+
+code, pre, .font-mono {
+  font-family: var(--font-mono), ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, monospace;
+}
+
+.tabular-nums {
+  font-variant-numeric: tabular-nums;
+}
+
+/* React Flow enterprise overrides */
+.react-flow__controls button {
+  background: var(--bg-elevated) !important;
+  border-bottom: 1px solid var(--border-subtle) !important;
+  fill: var(--text-primary) !important;
+}
+
+.react-flow__attribution {
+  display: none !important;
+}

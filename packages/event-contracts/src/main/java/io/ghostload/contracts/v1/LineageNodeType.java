@@ -1,0 +1,17 @@
+package io.ghostload.contracts.v1;
+
+public enum LineageNodeType {
+    CLIENT_REQUEST,
+    API_REQUEST,
+    SERVICE_OPERATION,
+    DATABASE_QUERY,
+    CACHE_OPERATION,
+    BACKGROUND_JOB,
+    MESSAGE,
+    FILE_OPERATION,
+    EXTERNAL_API_CALL,
+    COMPUTATION,
+    GENERATED_RESULT,
+    RESULT_CONSUMER,
+    BUSINESS_OUTCOME
+}

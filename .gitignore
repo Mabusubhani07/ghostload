@@ -1,0 +1,28 @@
+# Build artifacts
+target/
+build/
+dist/
+out/
+.next/
+node_modules/
+.tools/
+
+# Local runtime data & logs
+.ghostload-data/
+*.db
+*.mv.db
+*.trace.db
+*.log
+logs/
+
+# Environment & secrets
+.env
+.env.local
+.env.*.local
+
+# IDE & OS
+.idea/
+.vscode/
+*.iml
+.DS_Store
+Thumbs.db
