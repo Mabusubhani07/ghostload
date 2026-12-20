@@ -2,6 +2,16 @@
 
 All notable changes to GHOSTLOAD are documented in this file.
 
+## [0.3.0-phase3] - 2026-12-20
+
+### Phase 3 — Computation Intelligence
+- Added Flyway migration `V2__phase3_computation_intelligence.sql` introducing `computation_results`, `background_jobs`, `cache_entries`, `query_executions`, and async correlation indexes.
+- Extended `LifecycleEventV1` and `ghostload-sdk-java` with multi-consumer results, async messages, background job lifecycles, cache residency, database queries, equivalence keys, and retry tracking.
+- Upgraded `ComputationLineageEngine` with multi-consumer consumption tracking, async producer-to-consumer message/job correlation, and `GET /api/v1/computations/{id}/impact`.
+- Implemented five additional waste detection rules with strict false-positive guards: `GL-RULE-002` (Duplicate Computation), `GL-RULE-003` (Orphan Background Job), `GL-RULE-004` (Cache Waste), `GL-RULE-005` (Database Result Waste), and `GL-RULE-006` (Retry Waste).
+- Added `/api/v1/intelligence/{database,cache,jobs}` endpoints and connected Database Intelligence (`/database`), Cache Intelligence (`/cache`), and Background Jobs (`/jobs`) pages in the web console.
+- Expanded `workload-lab/sample-java-app` to 11 reproducible scenarios (6 waste patterns + 5 false-positive controls) and verified 100% precision and 0 false positives in both automated tests and live multi-JVM execution.
+
 ## [0.2.0-phase2] - 2026-12-20
 
 ### Phase 1 — Architecture & Foundation

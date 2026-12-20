@@ -200,15 +200,26 @@ public class CatalogReportController {
     }
 
     /**
-     * Executes a real HTTP scenario against this running server using a real HTTP client with genuine
-     * socket disconnect timeout, so engineers can reproduce Scenario 1, Optimized Cancellation, and
-     * Scenario 10 (False-Positive Control) deterministically.
+     * Executes a real HTTP or in-service workload scenario using genuine CPU execution and telemetry
+     * so engineers can reproduce Phase 2 & Phase 3 waste detections and false-positive controls.
      */
     @PostMapping("/lab/scenarios/trigger")
     public Map<String, Object> triggerScenario(@RequestBody TriggerScenarioRequest req) {
         String scenario = req.scenario() != null ? req.scenario() : "abandoned_inefficient";
         int workMs = req.workMs() != null ? req.workMs() : 1000;
         int disconnectMs = req.disconnectAfterMs() != null ? req.disconnectAfterMs() : 180;
+
+        // Phase 3 real workload scenarios executing genuine CPU/memory/async work
+        switch (scenario) {
+            case "duplicate_computation" -> { return runDuplicateComputationScenario(); }
+            case "orphan_background_job" -> { return runOrphanJobScenario(false); }
+            case "compensation_job_control" -> { return runOrphanJobScenario(true); }
+            case "cache_unused_expiration" -> { return runCacheUnusedScenario(); }
+            case "db_result_discarded_and_nplus1" -> { return runDatabaseWasteScenario(); }
+            case "retry_storm" -> { return runRetryScenario(true); }
+            case "legitimate_single_retry_control" -> { return runRetryScenario(false); }
+            default -> {}
+        }
 
         String path;
         String method = "GET";
@@ -282,6 +293,121 @@ public class CatalogReportController {
         out.put("elapsedMs", System.currentTimeMillis() - started);
         out.put("activeKeyPrefix", ghostload.getActiveApiKeyPrefix());
         return out;
+    }
+
+    private Map<String, Object> runDuplicateComputationScenario() {
+        long started = System.currentTimeMillis();
+        String equivKey = "catalog:pricing-matrix:region=IN:" + UUID.randomUUID().toString().substring(0, 6);
+        String dataVer = "v2026.12.20-rev1";
+        for (int i = 0; i < 4; i++) {
+            OperationHandle op = ghostload.startOperation(
+                    "GET /api/catalog/pricing-matrix", false, equivKey, dataVer, null,
+                    Map.of("lab.scenario", "duplicate_computation", "lab.iteration", String.valueOf(i + 1)));
+            burnRealCpuChunk(90);
+            String resId = "mat-" + i;
+            op.registerResult(resId, 1);
+            op.markResultConsumed(resId, "caller-" + i);
+            op.complete(1);
+        }
+        ghostload.flush();
+        return Map.of("scenario", "duplicate_computation", "equivalenceKey", equivKey, "executions", 4,
+                "elapsedMs", System.currentTimeMillis() - started, "activeKeyPrefix", ghostload.getActiveApiKeyPrefix());
+    }
+
+    private Map<String, Object> runOrphanJobScenario(boolean compensationOrAudit) {
+        long started = System.currentTimeMillis();
+        String jobId = (compensationOrAudit ? "job-refund-" : "job-reco-") + UUID.randomUUID().toString().substring(0, 8);
+        String msgId = "msg-" + UUID.randomUUID().toString().substring(0, 8);
+
+        // 1. Originating order operation schedules job & publishes async message, then cancels order
+        OperationHandle orderOp = ghostload.startOperation(
+                "POST /api/orders/create-and-cancel", false, Map.of("lab.scenario", compensationOrAudit ? "compensation_job_control" : "orphan_background_job"));
+        orderOp.registerBackgroundJob(jobId, compensationOrAudit);
+        orderOp.publishMessage(msgId, compensationOrAudit ? "order.refunds" : "order.recommendations");
+        orderOp.invalidateJob(jobId, "ORDER_CANCELLED_BY_CUSTOMER");
+        orderOp.complete(1);
+        ghostload.flush();
+
+        // 2. Async background worker executes after invalidation
+        OperationHandle workerOp = ghostload.startOperation(
+                compensationOrAudit ? "JOB refund-ledger-compensation" : "JOB generate-order-recommendations",
+                compensationOrAudit, Map.of("job.id", jobId));
+        workerOp.consumeMessage(msgId, compensationOrAudit ? "order.refunds" : "order.recommendations");
+        workerOp.startBackgroundJob(jobId, compensationOrAudit ? "refund-ledger-compensation" : "generate-order-recommendations", compensationOrAudit);
+        burnRealCpuChunk(220);
+        workerOp.completeBackgroundJob(jobId, 220L, 200L, compensationOrAudit);
+        workerOp.complete(1);
+        ghostload.flush();
+
+        return Map.of("scenario", compensationOrAudit ? "compensation_job_control" : "orphan_background_job",
+                "jobId", jobId, "compensationOrAudit", compensationOrAudit,
+                "elapsedMs", System.currentTimeMillis() - started, "activeKeyPrefix", ghostload.getActiveApiKeyPrefix());
+    }
+
+    private Map<String, Object> runCacheUnusedScenario() {
+        long started = System.currentTimeMillis();
+        String cacheKey = "catalog_snapshot:" + UUID.randomUUID().toString().substring(0, 8);
+        OperationHandle op = ghostload.startOperation("CACHE_WARM /api/catalog/snapshot", false,
+                Map.of("lab.scenario", "cache_unused_expiration"));
+        burnRealCpuChunk(160);
+        byte[] payload = new byte[4 * 1024 * 1024]; // real 4 MiB allocation
+        payload[0] = 1;
+        op.registerCacheInsert(cacheKey, payload.length, 60_000L, 160L);
+        op.registerCacheExpired(cacheKey, "TTL_EXPIRED_ZERO_HITS");
+        op.complete(1);
+        ghostload.flush();
+        return Map.of("scenario", "cache_unused_expiration", "cacheKey", cacheKey, "sizeBytes", payload.length,
+                "elapsedMs", System.currentTimeMillis() - started, "activeKeyPrefix", ghostload.getActiveApiKeyPrefix());
+    }
+
+    private Map<String, Object> runDatabaseWasteScenario() {
+        long started = System.currentTimeMillis();
+        OperationHandle op = ghostload.startOperation("GET /api/catalog/deep-search", false,
+                Map.of("lab.scenario", "db_result_discarded_and_nplus1"));
+        burnRealCpuChunk(120);
+        op.recordDatabaseQuery("SELECT * FROM catalog_items JOIN inventory ON catalog_items.id = inventory.item_id WHERE category = ?",
+                240L, 2500, 0, false, true);
+        for (int i = 0; i < 12; i++) {
+            op.recordDatabaseQuery("SELECT price, discount FROM item_pricing WHERE sku = ?", 14L, 1, 1, false, false);
+        }
+        op.complete(1);
+        ghostload.flush();
+        return Map.of("scenario", "db_result_discarded_and_nplus1", "queriesRecorded", 13,
+                "elapsedMs", System.currentTimeMillis() - started, "activeKeyPrefix", ghostload.getActiveApiKeyPrefix());
+    }
+
+    private Map<String, Object> runRetryScenario(boolean storm) {
+        long started = System.currentTimeMillis();
+        String idemKey = "idem-" + UUID.randomUUID().toString().substring(0, 8);
+        if (storm) {
+            // First attempt succeeds, then misconfigured client fires 3 duplicate retries!
+            OperationHandle ok = ghostload.startOperation("POST /api/payments/sandbox-capture", false,
+                    null, null, idemKey, Map.of("lab.scenario", "retry_storm"));
+            burnRealCpuChunk(60);
+            ok.markOutcomeAchieved("pay-" + idemKey);
+            ok.complete(1);
+            ghostload.flush();
+
+            OperationHandle dup = ghostload.startOperation("POST /api/payments/sandbox-capture", false,
+                    null, null, idemKey, Map.of("lab.scenario", "retry_storm"));
+            dup.recordRetryAttempt(3, idemKey, "CLIENT_TIMEOUT_AFTER_SERVER_COMMIT");
+            burnRealCpuChunk(80);
+            dup.complete(1);
+            ghostload.flush();
+        } else {
+            // Legitimate single transient recovery retry (attempt #1, no prior success) -> must NOT flag
+            OperationHandle okRetry = ghostload.startOperation("GET /api/inventory/check", false,
+                    null, null, idemKey, Map.of("lab.scenario", "legitimate_single_retry_control"));
+            okRetry.recordRetryAttempt(1, idemKey, "TRANSIENT_CONNECTION_RESET");
+            burnRealCpuChunk(40);
+            okRetry.registerResult("inv-1", 1);
+            okRetry.markResultConsumed("inv-1", "checkout-caller");
+            okRetry.complete(1);
+            ghostload.flush();
+        }
+        return Map.of("scenario", storm ? "retry_storm" : "legitimate_single_retry_control",
+                "idempotencyKey", idemKey, "elapsedMs", System.currentTimeMillis() - started,
+                "activeKeyPrefix", ghostload.getActiveApiKeyPrefix());
     }
 
     private long burnRealCpuChunk(int targetMs) {

@@ -14,31 +14,34 @@ Every rule implements `WasteDetectionRule` with:
 ---
 
 ## GL-RULE-001: Abandoned Request Detector (`v1.0.0`)
+- **Condition**: `cancelledAt != null && completedAt != null && postCancelDurationMs >= 150ms && !consumed`.
+- **False-Positive Exclusions**: `mandatorySideEffect == true`, `outcomeAchieved == true`, `consumed == true`.
+- **Confidence**: `CONFIRMED` with explicit `OPERATION_CANCELLED` + `RESULT_DISCARDED`; `HIGH_CONFIDENCE` with explicit `OPERATION_CANCELLED` only.
 
-### Problem Statement
-HTTP/gRPC requests often continue executing CPU-intensive loops, expensive database queries, or downstream RPCs long after the calling client has disconnected or timed out, because cancellation tokens are not propagated.
+## GL-RULE-002: Duplicate Computation Detector (`v1.0.0`)
+- **Condition**: `>= 3` equivalent executions sharing `(environmentId, serviceName, equivalenceKey, dataVersion)` within a `5000ms` window.
+- **False-Positive Exclusions**: Missing `equivalenceKey`, `mandatorySideEffect == true`, or changed `dataVersion` (never assumes identical route names imply identical outcomes).
+- **Confidence**: `CONFIRMED` when explicit `dataVersion` matches identically; `HIGH_CONFIDENCE` when `equivalenceKey` matches without `dataVersion`.
 
-### Required Telemetry
-- Operation start & completion timestamps (from OTLP span or `OPERATION_STARTED`/`OPERATION_COMPLETED`)
-- Explicit cancellation signal (`OPERATION_CANCELLED` with `cancellationReason` such as `CLIENT_DISCONNECTED` or `REQUEST_TIMEOUT`)
-- Optional stronger evidence: `RESULT_DISCARDED` event and measured `cpuTimeMs`
+## GL-RULE-003: Orphan Background Job Detector (`v1.0.0`)
+- **Condition**: Background job (`background_jobs`) executes (`BACKGROUND_JOB_STARTED` / `COMPLETED`) after `BACKGROUND_JOB_INVALIDATED` (`state == ORPHANED`).
+- **False-Positive Exclusions**: Jobs marked `compensationOrAudit == true` (refunds, cleanup, audit logs) and jobs halted cleanly before execution (`state == INVALIDATED`).
+- **Confidence**: `CONFIRMED` when both invalidation and post-invalidation execution events are correlated on `jobId`.
 
-### Detection Condition
-1. `cancelledAt != null` AND `completedAt != null`
-2. `postCancelDurationMs = max(0, completedAt - cancelledAt)` exceeds `minPostCancelMs` (default: `150ms`)
-3. `consumed == false` (no alternate consumer consumed the result)
+## GL-RULE-004: Cache Waste Detector (`v1.0.0`)
+- **Condition**: `CACHE_EXPIRED` received with `accessCount == 0` AND (`fillCostMs >= 50ms` OR `sizeBytes >= 65536`).
+- **False-Positive Exclusions**: Any entry with `accessCount > 0` or entries still live in cache without an explicit expiry/eviction signal.
+- **Confidence**: `CONFIRMED`.
 
-### Exclusion Conditions (False-Positive Guards)
-- `mandatorySideEffect == true` (e.g., payment capture, ledger commit, audit write, cleanup/compensation operation) -> **EXCLUDED**
-- `outcomeAchieved == true` (explicit business outcome recorded despite client disconnect) -> **EXCLUDED**
-- `alternateConsumerCount > 0` (shared/coalesced result consumed by another caller) -> **EXCLUDED**
+## GL-RULE-005: Database Result Waste Detector (`v1.0.0`)
+- **Conditions**:
+  1. Explicitly discarded read query (`resultDiscarded == true && executionTimeMs >= 50ms`) -> `CONFIRMED`
+  2. N+1 query burst (`>= 10` executions of the same normalized `queryFingerprint` within one computation) -> `CONFIRMED`
+  3. Severe over-fetching (`rowsReturned >= 500 && rowsUsed > 0 && rowsUsed / rowsReturned < 0.05`) -> `HIGH_CONFIDENCE`
+- **False-Positive Exclusions**: `writeOperation == true` (`INSERT`/`UPDATE`/`DELETE`) and `mandatorySideEffect == true`.
 
-### Evidence-Based Confidence Rubric
-- **CONFIRMED**: Verified `OPERATION_CANCELLED` + verified post-cancel execution (`>= minPostCancelMs`) + explicit `RESULT_DISCARDED` (or confirmed zero consumers with non-side-effect declaration) + measured CPU or span duration after cancellation.
-- **HIGH_CONFIDENCE**: Verified `OPERATION_CANCELLED` + verified post-cancel execution (`>= minPostCancelMs`), no `mandatorySideEffect` flag, no explicit `RESULT_DISCARDED` event yet observed.
-- **SUSPECTED**: Inferred cancellation from OTLP span status/attributes without explicit semantic lifecycle event.
-- **INSUFFICIENT_EVIDENCE**: Cancellation timestamp missing or clock order inconsistent (`completedAt < cancelledAt`).
-
-### Known Limitations
-- Cannot detect side effects that are not declared via `mandatorySideEffect=true` or `markOutcomeAchieved()`.
-- Wall-clock post-cancellation duration is reported separately from measured thread CPU time (`cpuTimeMs`); wall-clock duration is never equated to CPU cost.
+## GL-RULE-006: Retry Waste Detector (`v1.0.0`)
+- **Conditions**:
+  1. Duplicate retry (`retryAttempt >= 1`) executing for an `idempotencyKey` that ALREADY achieved `consumed == true` or `outcomeAchieved == true` -> `CONFIRMED`
+  2. Excessive retry amplification (`retryAttempt >= 3`) -> `HIGH_CONFIDENCE` (`CONFIRMED` at `>= 4`)
+- **False-Positive Exclusions**: Legitimate transient recovery retries (`retryAttempt <= 2` with no prior succeeded execution on the same `idempotencyKey`).

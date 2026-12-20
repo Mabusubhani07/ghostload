@@ -235,6 +235,92 @@ export interface OverviewResponse {
   recentFindings: Finding[];
 }
 
+export interface QueryExecutionItem {
+  id: string;
+  computationId: string;
+  serviceName: string;
+  queryFingerprint: string;
+  executionTimeMs: number;
+  rowsReturned: number;
+  rowsUsed: number;
+  writeOperation: boolean;
+  resultDiscarded: boolean;
+  executedAt: string;
+}
+
+export interface DatabaseIntelligenceResponse {
+  environmentId: string;
+  measuredAt: string;
+  totalQueries: number;
+  discardedQueries: number;
+  totalExecutionTimeMs: number;
+  discardedExecutionTimeMs: number;
+  totalRowsReturned: number;
+  totalRowsUsed: number;
+  rowUtilization: number | null;
+  queries: QueryExecutionItem[];
+}
+
+export interface CacheEntryItem {
+  id: string;
+  computationId?: string;
+  serviceName: string;
+  cacheKey: string;
+  sizeBytes: number;
+  ttlMs: number;
+  fillCostMs: number;
+  accessCount: number;
+  hitCount: number;
+  missCount: number;
+  expiredUnused: boolean;
+  expiryReason?: string;
+  insertedAt: string;
+  expiredAt?: string;
+}
+
+export interface CacheIntelligenceResponse {
+  environmentId: string;
+  measuredAt: string;
+  totalEntries: number;
+  unusedExpirations: number;
+  totalHits: number;
+  totalMisses: number;
+  hitRatio: number | null;
+  wastedFillCostMs: number;
+  wastedBytes: number;
+  entries: CacheEntryItem[];
+}
+
+export interface BackgroundJobItem {
+  id: string;
+  jobId: string;
+  originComputationId?: string;
+  executionComputationId?: string;
+  serviceName: string;
+  jobName: string;
+  state: string;
+  compensationOrAudit: boolean;
+  invalidationReason?: string;
+  scheduledAt?: string;
+  invalidatedAt?: string;
+  startedAt?: string;
+  completedAt?: string;
+  durationMs?: number;
+  cpuTimeMs?: number;
+  updatedAt: string;
+}
+
+export interface BackgroundJobsResponse {
+  environmentId: string;
+  measuredAt: string;
+  totalJobs: number;
+  orphanedJobs: number;
+  invalidatedJobs: number;
+  completedJobs: number;
+  compensationJobs: number;
+  jobs: BackgroundJobItem[];
+}
+
 export function getToken(): string | null {
   if (typeof window === "undefined") return null;
   return localStorage.getItem("ghostload_token");

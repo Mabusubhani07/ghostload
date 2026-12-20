@@ -49,6 +49,62 @@ const SCENARIOS = [
     badge: "EXPECTED: CONSUMED",
     badgeColor: "#8B98A9",
   },
+  {
+    id: "duplicate_computation",
+    title: "Scenario 2 — Duplicate Computation Burst (GL-RULE-002)",
+    description:
+      "Executes 4 identical pricing-matrix computations within 500ms sharing the same equivalenceKey and dataVersion.",
+    badge: "EXPECTED: CONFIRMED DUPLICATE",
+    badgeColor: "#FF6467",
+  },
+  {
+    id: "orphan_background_job",
+    title: "Scenario 3 — Orphan Background Job After Order Cancel (GL-RULE-003)",
+    description:
+      "Schedules a recommendation job, invalidates it when the customer cancels the order, then executes the job anyway via async message correlation.",
+    badge: "EXPECTED: CONFIRMED ORPHAN JOB",
+    badgeColor: "#FF6467",
+  },
+  {
+    id: "compensation_job_control",
+    title: "Scenario 9A — Refund/Audit Compensation Job (FP Control)",
+    description:
+      "Cancels an order and runs a refund-ledger compensation job marked compensationOrAudit=true. Must NOT be flagged.",
+    badge: "EXPECTED: EXCLUDED (FP GUARD)",
+    badgeColor: "#63A7FF",
+  },
+  {
+    id: "cache_unused_expiration",
+    title: "Scenario 4 — Unused 4 MiB Cache Expiration (GL-RULE-004)",
+    description:
+      "Allocates and caches a 4 MiB snapshot (160ms fill cost) that expires with zero cache accesses.",
+    badge: "EXPECTED: CONFIRMED CACHE WASTE",
+    badgeColor: "#FF6467",
+  },
+  {
+    id: "db_result_discarded_and_nplus1",
+    title: "Scenario 5 — Discarded DB Query & N+1 Burst (GL-RULE-005)",
+    description:
+      "Runs a 240ms read query returning 2,500 rows whose result is discarded, plus 12 identical normalized N+1 pricing queries.",
+    badge: "EXPECTED: CONFIRMED DB WASTE",
+    badgeColor: "#FF6467",
+  },
+  {
+    id: "retry_storm",
+    title: "Scenario 6 — Post-Success Duplicate Retry Storm (GL-RULE-006)",
+    description:
+      "Commits a sandbox payment idempotencyKey, then fires retry attempt #3 on the same key after success.",
+    badge: "EXPECTED: CONFIRMED RETRY WASTE",
+    badgeColor: "#FF6467",
+  },
+  {
+    id: "legitimate_single_retry_control",
+    title: "Scenario 9B — Single Transient Recovery Retry (FP Control)",
+    description:
+      "Executes retry attempt #1 after a transient connection reset with no prior success. Must NOT be flagged.",
+    badge: "EXPECTED: EXCLUDED (FP GUARD)",
+    badgeColor: "#63A7FF",
+  },
 ];
 
 function LabContent() {

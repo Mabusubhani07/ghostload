@@ -78,12 +78,24 @@ public class GhostloadClient implements AutoCloseable {
     }
 
     public OperationHandle startOperation(String operationName, boolean mandatorySideEffect, Map<String, String> attributes) {
+        return startOperation(operationName, mandatorySideEffect, null, null, null, attributes);
+    }
+
+    public OperationHandle startOperation(String operationName, boolean mandatorySideEffect,
+                                          String equivalenceKey, String dataVersion, String idempotencyKey,
+                                          Map<String, String> attributes) {
         String operationId = "op-" + UUID.randomUUID();
         String traceId = randomHex(16);
         String spanId = randomHex(8);
         OperationHandle handle = new OperationHandle(
                 this, config.serviceName(), operationId, operationName, traceId, spanId, mandatorySideEffect, attributes
         );
+        if (equivalenceKey != null || dataVersion != null) {
+            handle.withEquivalence(equivalenceKey, dataVersion);
+        }
+        if (idempotencyKey != null) {
+            handle.withIdempotencyKey(idempotencyKey);
+        }
         handle.emitStarted();
         return handle;
     }

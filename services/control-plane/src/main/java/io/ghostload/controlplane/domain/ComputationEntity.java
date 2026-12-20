@@ -90,6 +90,30 @@ public class ComputationEntity {
     @Column(name = "telemetry_completeness", nullable = false, length = 32)
     private String telemetryCompleteness = "PARTIAL";
 
+    @Column(name = "equivalence_key", length = 192)
+    private String equivalenceKey;
+
+    @Column(name = "data_version", length = 96)
+    private String dataVersion;
+
+    @Column(name = "idempotency_key", length = 128)
+    private String idempotencyKey;
+
+    @Column(name = "retry_attempt", nullable = false)
+    private int retryAttempt;
+
+    @Column(name = "consumer_count", nullable = false)
+    private int consumerCount;
+
+    @Column(name = "parent_computation_id", length = 36)
+    private String parentComputationId;
+
+    @Column(name = "message_id", length = 128)
+    private String messageId;
+
+    @Column(name = "job_id", length = 128)
+    private String jobId;
+
     @Column(name = "created_at", nullable = false)
     private Instant createdAt;
 
@@ -148,6 +172,22 @@ public class ComputationEntity {
     public void setPostCancelCpuMs(Long postCancelCpuMs) { this.postCancelCpuMs = postCancelCpuMs; }
     public String getTelemetryCompleteness() { return telemetryCompleteness; }
     public void setTelemetryCompleteness(String telemetryCompleteness) { this.telemetryCompleteness = telemetryCompleteness; }
+    public String getEquivalenceKey() { return equivalenceKey; }
+    public void setEquivalenceKey(String equivalenceKey) { this.equivalenceKey = equivalenceKey; }
+    public String getDataVersion() { return dataVersion; }
+    public void setDataVersion(String dataVersion) { this.dataVersion = dataVersion; }
+    public String getIdempotencyKey() { return idempotencyKey; }
+    public void setIdempotencyKey(String idempotencyKey) { this.idempotencyKey = idempotencyKey; }
+    public int getRetryAttempt() { return retryAttempt; }
+    public void setRetryAttempt(int retryAttempt) { this.retryAttempt = retryAttempt; }
+    public int getConsumerCount() { return consumerCount; }
+    public void setConsumerCount(int consumerCount) { this.consumerCount = consumerCount; }
+    public String getParentComputationId() { return parentComputationId; }
+    public void setParentComputationId(String parentComputationId) { this.parentComputationId = parentComputationId; }
+    public String getMessageId() { return messageId; }
+    public void setMessageId(String messageId) { this.messageId = messageId; }
+    public String getJobId() { return jobId; }
+    public void setJobId(String jobId) { this.jobId = jobId; }
     public Instant getCreatedAt() { return createdAt; }
     public void setCreatedAt(Instant createdAt) { this.createdAt = createdAt; }
     public Instant getUpdatedAt() { return updatedAt; }
