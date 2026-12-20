@@ -114,6 +114,15 @@ public class ComputationEntity {
     @Column(name = "job_id", length = 128)
     private String jobId;
 
+    @Column(name = "invalidated_at")
+    private Instant invalidatedAt;
+
+    @Column(name = "scheduled_task", nullable = false)
+    private boolean scheduledTask;
+
+    @Column(name = "allocated_bytes")
+    private Long allocatedBytes;
+
     @Column(name = "created_at", nullable = false)
     private Instant createdAt;
 
@@ -188,6 +197,12 @@ public class ComputationEntity {
     public void setMessageId(String messageId) { this.messageId = messageId; }
     public String getJobId() { return jobId; }
     public void setJobId(String jobId) { this.jobId = jobId; }
+    public Instant getInvalidatedAt() { return invalidatedAt; }
+    public void setInvalidatedAt(Instant invalidatedAt) { this.invalidatedAt = invalidatedAt; }
+    public boolean isScheduledTask() { return scheduledTask; }
+    public void setScheduledTask(boolean scheduledTask) { this.scheduledTask = scheduledTask; }
+    public Long getAllocatedBytes() { return allocatedBytes; }
+    public void setAllocatedBytes(Long allocatedBytes) { this.allocatedBytes = allocatedBytes; }
     public Instant getCreatedAt() { return createdAt; }
     public void setCreatedAt(Instant createdAt) { this.createdAt = createdAt; }
     public Instant getUpdatedAt() { return updatedAt; }

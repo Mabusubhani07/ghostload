@@ -117,7 +117,7 @@ public class RecommendationEngine {
                 r.setValidationProcedure("Inspect /database after rollout to confirm query count per operation drops to 1 and discarded queries drop to 0.");
                 r.setRollbackProcedure("Revert repository query change.");
             }
-            default -> {
+            case "GL-RULE-006" -> {
                 r.setActionType("RETRY_BUDGET_AND_IDEMPOTENCY");
                 r.setTitle("Enforce idempotency short-circuiting and retry limits in " + f.getOperationName());
                 r.setRootCause("Retries amplify load or re-execute operations whose idempotencyKey already succeeded.");
@@ -128,6 +128,78 @@ public class RecommendationEngine {
                 r.setOperationalRisk("MEDIUM");
                 r.setValidationProcedure("Replay duplicate idempotencyKey and confirm cached response is returned without re-execution.");
                 r.setRollbackProcedure("Restore prior retry policy configuration.");
+            }
+            case "GL-RULE-007" -> {
+                r.setActionType("IDEMPOTENT_MESSAGE_CONSUMER");
+                r.setTitle("Deduplicate message consumption in " + f.getServiceName());
+                r.setRootCause("The same messageId was processed multiple times by the consumer service.");
+                r.setTechnicalExplanation(f.getSummary());
+                r.setProposedImplementation("Maintain a bounded deduplication inbox keyed by (consumerGroup, messageId) before executing handlers.");
+                r.setExpectedImpact("Eliminates redundant consumer CPU and downstream side effects.");
+                r.setAssumptions("Producers emit stable messageIds per logical event.");
+                r.setOperationalRisk("LOW");
+                r.setValidationProcedure("Replay duplicate broker message and confirm second delivery short-circuits cleanly.");
+                r.setRollbackProcedure("Disable deduplication check via config toggle.");
+            }
+            case "GL-RULE-008" -> {
+                r.setActionType("LAZY_DOWNSTREAM_CALL");
+                r.setTitle("Defer or cancel discarded downstream calls in " + f.getOperationName());
+                r.setRootCause("Downstream RPC calls executed even though parent output was discarded.");
+                r.setTechnicalExplanation(f.getSummary());
+                r.setProposedImplementation("Propagate deadline/cancellation headers to downstream clients and defer optional enrichments until preconditions succeed.");
+                r.setExpectedImpact("Eliminates avoidable cross-service RPC latency and fan-out load.");
+                r.setAssumptions("Downstream calls have no undeclared required side effects.");
+                r.setOperationalRisk("LOW");
+                r.setValidationProcedure("Verify zero GL-RULE-008 findings after adding cancellation propagation.");
+                r.setRollbackProcedure("Revert client deadline/cancellation wrapper.");
+            }
+            case "GL-RULE-009" -> {
+                r.setActionType("RESOURCE_RIGHTSIZING");
+                r.setTitle("Rightsize overprovisioned compute allocation for " + f.getServiceName());
+                r.setRootCause("Allocated host/container CPU/memory far exceeds observed utilization.");
+                r.setTechnicalExplanation(f.getSummary());
+                r.setProposedImplementation("Lower Kubernetes resource requests/limits gradually while retaining a 35% headroom margin and HPA burst scaling.");
+                r.setExpectedImpact("Reclaims unused cluster capacity and directly reduces cloud node footprint.");
+                r.setAssumptions("Observed window reflects representative traffic; validate against peak SLOs.");
+                r.setOperationalRisk("MEDIUM");
+                r.setValidationProcedure("Canary smaller pod sizing under load test and verify p95 latency stays within SLO.");
+                r.setRollbackProcedure("Restore previous Kubernetes resource requests/limits manifest.");
+            }
+            case "GL-RULE-010" -> {
+                r.setActionType("DISABLE_STALE_SCHEDULE");
+                r.setTitle("Audit or disable stale scheduled task " + f.getOperationName());
+                r.setRootCause("Scheduled task runs repeatedly with zero observed downstream consumers.");
+                r.setTechnicalExplanation(f.getSummary());
+                r.setProposedImplementation("Replace blind cron schedule with on-demand or event-driven trigger, or pause obsolete export schedule.");
+                r.setExpectedImpact("Eliminates recurring unconsumed background compute.");
+                r.setAssumptions("No external uninstrumented consumer relies on the periodic artifact.");
+                r.setOperationalRisk("LOW");
+                r.setValidationProcedure("Pause schedule in staging and confirm zero downstream consumer alerts.");
+                r.setRollbackProcedure("Re-enable cron schedule expression.");
+            }
+            case "GL-RULE-011" -> {
+                r.setActionType("INVALIDATION_ABORT_CHECK");
+                r.setTitle("Abort execution upon input invalidation in " + f.getOperationName());
+                r.setRootCause("Computation continued running after its input assumptions were explicitly invalidated.");
+                r.setTechnicalExplanation(f.getSummary());
+                r.setProposedImplementation("Poll an AtomicBoolean/version epoch token inside compute loops and terminate promptly when superseded.");
+                r.setExpectedImpact("Eliminates stale post-invalidation CPU execution.");
+                r.setAssumptions("Callers prefer fresh data over completing superseded versions.");
+                r.setOperationalRisk("LOW");
+                r.setValidationProcedure("Trigger INPUT_INVALIDATED mid-run and confirm post-invalidation execution < 50ms.");
+                r.setRollbackProcedure("Disable version-epoch abort check.");
+            }
+            default -> {
+                r.setActionType("PAYLOAD_PROJECTION_AND_COMPRESSION");
+                r.setTitle("Reduce oversized redundant payload transfer in " + f.getOperationName());
+                r.setRootCause("Large >=1 MiB payloads are generated/transferred while mostly unused or discarded.");
+                r.setTechnicalExplanation(f.getSummary());
+                r.setProposedImplementation("Add sparse fieldsets/GraphQL projections, pagination, and conditional ETag/gzip compression.");
+                r.setExpectedImpact("Cuts serialization CPU, heap allocations, and network egress costs.");
+                r.setAssumptions("Consumers can specify required fields or paginated windows.");
+                r.setOperationalRisk("LOW");
+                r.setValidationProcedure("Measure payload size reduction and confirm zero GL-RULE-012 findings.");
+                r.setRollbackProcedure("Return full DTO projection.");
             }
         }
         return r;

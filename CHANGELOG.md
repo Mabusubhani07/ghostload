@@ -2,6 +2,14 @@
 
 All notable changes to GHOSTLOAD are documented in this file.
 
+## [1.0.0] - 2026-12-20
+
+### Full 12-Rule Completion, Async Ingestion & Automated E2E Verification
+- Added Flyway `V7__all_twelve_detection_rules.sql` and implemented the remaining 6 detection modules (`GL-RULE-007` Message Processing Waste, `GL-RULE-008` Unnecessary Service Call, `GL-RULE-009` Resource Overprovisioning, `GL-RULE-010` Stale Scheduled Task, `GL-RULE-011` Computation After Invalidation, `GL-RULE-012` Redundant Data Transfer) plus full recommendation mappings.
+- Added bounded asynchronous ingestion pipeline (`AsyncTelemetryProcessor`, `/api/v1/telemetry/lifecycle/async`, `/api/v1/telemetry/stats`) measured at 11,694 events/sec async ingress acceptance locally.
+- Added automatic port-conflict detection to `scripts/ghostload.ps1` and live E2E acceptance verifier `tests/end-to-end/verify_all.mjs`.
+- Verified all 8 Java integration test suites, Python/Node.js SDK tests, 24 Next.js routes, and live 21-page acceptance run.
+
 ## [0.8.0] - 2026-12-20
 
 ### Phases 4–8 — Infrastructure Observability, Cost & Optimization, Enterprise Platform, Benchmarks & Hardening

@@ -280,6 +280,13 @@ public class ComputationLineageEngine {
         if (event.retryAttempt() != null && event.retryAttempt() > comp.getRetryAttempt()) comp.setRetryAttempt(event.retryAttempt());
         if (event.messageId() != null && !event.messageId().isBlank()) comp.setMessageId(event.messageId());
         if (event.jobId() != null && !event.jobId().isBlank()) comp.setJobId(event.jobId());
+        if (event.allocatedBytes() != null && event.allocatedBytes() > 0) {
+            long prev = comp.getAllocatedBytes() != null ? comp.getAllocatedBytes() : 0L;
+            comp.setAllocatedBytes(Math.max(prev, event.allocatedBytes()));
+        }
+        if (event.attributes() != null && "true".equalsIgnoreCase(event.attributes().get("scheduled.task"))) {
+            comp.setScheduledTask(true);
+        }
 
         if (event.cpuTimeMs() != null && event.cpuTimeMs() >= 0) {
             long currentCpu = comp.getMeasuredCpuMs() != null ? comp.getMeasuredCpuMs() : 0L;
@@ -303,6 +310,17 @@ public class ComputationLineageEngine {
                         "external-client", "CANCELLED", null, ts);
                 upsertEdge(principal, comp, clientNodeKey, opNodeKey, LineageEdgeType.CANCELLED,
                         event.cancellationReason() != null ? event.cancellationReason() : "cancelled", ts);
+            }
+            case INPUT_INVALIDATED -> {
+                if (comp.getInvalidatedAt() == null || ts.isBefore(comp.getInvalidatedAt())) comp.setInvalidatedAt(ts);
+                if (event.cancellationReason() != null) comp.setCancellationReason(event.cancellationReason());
+                if (!comp.isConsumed()) comp.setLifecycleState(ComputationState.INVALIDATED);
+                String invKey = "inv:" + comp.getOperationId();
+                upsertNode(principal, comp, invKey, LineageNodeType.COMPUTATION,
+                        "Input Invalidated (" + (event.cancellationReason() != null ? event.cancellationReason() : "STALE_INPUT") + ")",
+                        event.serviceName(), "INVALIDATED", null, ts);
+                upsertEdge(principal, comp, invKey, opNodeKey, LineageEdgeType.INVALIDATED,
+                        event.cancellationReason() != null ? event.cancellationReason() : "input invalidated", ts);
             }
             case OPERATION_RETRIED -> {
                 int attempt = event.retryAttempt() != null ? event.retryAttempt() : (comp.getRetryAttempt() + 1);

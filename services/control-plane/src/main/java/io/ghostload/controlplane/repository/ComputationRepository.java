@@ -18,5 +18,8 @@ public interface ComputationRepository extends JpaRepository<ComputationEntity, 
             String environmentId, String serviceName, String equivalenceKey, Instant since);
     List<ComputationEntity> findByEnvironmentIdAndIdempotencyKeyOrderByStartedAtAsc(String environmentId, String idempotencyKey);
     List<ComputationEntity> findByParentComputationIdAndOrganizationId(String parentComputationId, String organizationId);
+    List<ComputationEntity> findByEnvironmentIdAndMessageIdOrderByCreatedAtAsc(String environmentId, String messageId);
+    List<ComputationEntity> findByEnvironmentIdAndServiceNameAndOperationNameAndScheduledTaskTrueOrderByCreatedAtDesc(
+            String environmentId, String serviceName, String operationName);
     long countByOrganizationIdAndEnvironmentId(String organizationId, String environmentId);
 }
