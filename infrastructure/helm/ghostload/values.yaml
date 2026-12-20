@@ -1,0 +1,21 @@
+replicaCount:
+  controlPlane: 2
+  webConsole: 2
+
+image:
+  controlPlane: ghcr.io/ghostload/control-plane:0.8.0
+  webConsole: ghcr.io/ghostload/web-console:0.8.0
+  goAgent: ghcr.io/ghostload/go-agent:0.8.0
+
+storage:
+  postgresql:
+    host: ghostload-postgres
+    port: 5432
+    database: ghostload
+  clickhouse:
+    host: ghostload-clickhouse
+    httpPort: 8123
+
+security:
+  defaultOperatingMode: OBSERVE
+  retentionDays: 30

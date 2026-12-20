@@ -2,6 +2,15 @@
 
 All notable changes to GHOSTLOAD are documented in this file.
 
+## [0.8.0] - 2026-12-20
+
+### Phases 4–8 — Infrastructure Observability, Cost & Optimization, Enterprise Platform, Benchmarks & Hardening
+- **Phase 4**: Added Flyway `V3`, lightweight Go monitoring agent (`agents/go-agent`), non-double-counting `ResourceAttributionEngine`, observed Infrastructure Map (`/topology`), Service Intelligence (`/services`), and Agent Management (`/agents`).
+- **Phase 5**: Added Flyway `V4`, multi-currency (USD/INR/EUR) `CostIntelligenceEngine`, `RecommendationEngine`, and approval-gated reversible `OptimizationService` enforcing `OBSERVE` default mode (`/costs`, `/recommendations`, `/optimizations`).
+- **Phase 6**: Added Flyway `V5`, Alerts (`/alerts`), real binary PDF 1.4 / CSV / JSON Reports (`/reports`), Organizations/RBAC/Operating Mode (`/organizations`), Settings (`/settings`), and Python, Node.js, and Go SDKs.
+- **Phase 7**: Added Flyway `V6`, reproducible 11-service e-commerce BASELINE vs. OPTIMIZED Benchmark Laboratory with independent ground-truth Precision/Recall/F1 evaluator (`/benchmarks`), and k6 load test script.
+- **Phase 8**: Added Kubernetes/Helm deployment manifests, Operational Runbook, Known Limitations, Deployment Guide, and measured Benchmark Report. Verified all 7 Java integration suites, Python & Node.js SDK tests, 24 compiled Next.js routes, and live 21-page acceptance run.
+
 ## [0.3.0-phase3] - 2026-12-20
 
 ### Phase 3 — Computation Intelligence
