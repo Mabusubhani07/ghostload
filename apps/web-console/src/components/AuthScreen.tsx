@@ -4,7 +4,7 @@ import React, { useState } from "react";
 import { apiFetch } from "@/lib/api";
 import { useWorkspace } from "@/components/Providers";
 import { GhostloadLogo } from "@/components/GhostloadLogo";
-import { ShieldCheck, Terminal } from "lucide-react";
+import { FlaskConical, ShieldCheck, Terminal } from "lucide-react";
 
 export function AuthScreen() {
   const { onAuthSuccess } = useWorkspace();
@@ -15,6 +15,29 @@ export function AuthScreen() {
   const [organizationName, setOrganizationName] = useState("");
   const [error, setError] = useState<string | null>(null);
   const [submitting, setSubmitting] = useState(false);
+
+  const handleDemoLogin = async () => {
+    setError(null);
+    setSubmitting(true);
+    try {
+      const res = await apiFetch<{ accessToken: string; defaultOrganizationId?: string }>("/api/v1/auth/login", {
+        method: "POST",
+        body: JSON.stringify({
+          email: "demo@ghostload.local",
+          password: "GhostloadDemo!2026",
+        }),
+      });
+      await onAuthSuccess(res.accessToken, res.defaultOrganizationId);
+    } catch (err) {
+      setError(
+        err instanceof Error
+          ? `Demo Lab login failed (${err.message}). Run scripts/seed-demo-lab.ps1 first.`
+          : "Demo Lab unavailable"
+      );
+    } finally {
+      setSubmitting(false);
+    }
+  };
 
   const handleSubmit = async (e: React.FormEvent) => {
     e.preventDefault();
@@ -155,7 +178,22 @@ export function AuthScreen() {
           </button>
         </form>
 
-        <div className="mt-6 pt-4 border-t border-[var(--border-subtle)] flex items-center justify-between text-[11px] text-[var(--text-secondary)]">
+        <div className="mt-4 pt-4 border-t border-[var(--border-subtle)] space-y-2">
+          <button
+            type="button"
+            disabled={submitting}
+            onClick={handleDemoLogin}
+            className="w-full flex items-center justify-center gap-2 py-2 px-4 rounded text-xs font-medium border border-[#A78BFA]/50 bg-[#A78BFA]/10 text-[#A78BFA] hover:bg-[#A78BFA]/20 disabled:opacity-50 transition-colors cursor-pointer"
+          >
+            <FlaskConical className="w-3.5 h-3.5" />
+            Launch Live Workload Lab Demo (Real Telemetry)
+          </button>
+          <p className="text-[10px] font-mono text-center text-[var(--text-secondary)]">
+            Isolated lab org · demo@ghostload.local · 12 active detection rules
+          </p>
+        </div>
+
+        <div className="mt-4 pt-3 border-t border-[var(--border-subtle)] flex items-center justify-between text-[11px] text-[var(--text-secondary)]">
           <span className="flex items-center gap-1.5">
             <ShieldCheck className="w-3.5 h-3.5 text-[var(--accent-primary)]" />
             Tenant-Isolated RBAC
