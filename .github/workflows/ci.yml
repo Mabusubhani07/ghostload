@@ -36,3 +36,34 @@ jobs:
         run: |
           npm run typecheck
           npm run build
+
+  go-agent-and-sdk:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-go@v5
+        with:
+          go-version: "1.23"
+      - name: Build and Test Go Monitoring Agent
+        working-directory: agents/go-agent
+        run: |
+          go test -v ./...
+          go build ./cmd/ghostload-agent
+      - name: Test Go Lifecycle SDK
+        working-directory: sdk/go
+        run: go test -v ./...
+
+  python-and-node-sdks:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+      - uses: actions/setup-node@v4
+        with:
+          node-version: "22"
+      - name: Test Python SDK
+        run: python -m unittest discover -s sdk/python -p "test_*.py" -v
+      - name: Test Node.js SDK
+        run: node --test sdk/nodejs/index.test.mjs

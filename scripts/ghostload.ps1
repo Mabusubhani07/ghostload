@@ -68,6 +68,15 @@ switch ($Command) {
         }
         node --test sdk\nodejs\index.test.mjs
         if ($LASTEXITCODE -ne 0) { exit $LASTEXITCODE }
+        $goCmd = Get-Command go -ErrorAction SilentlyContinue
+        if (-not $goCmd -and (Test-Path "C:\Program Files\Go\bin\go.exe")) { $goCmd = @{ Source = "C:\Program Files\Go\bin\go.exe" } }
+        if (-not $goCmd -and (Test-Path (Join-Path $RepoRoot ".tools\go\bin\go.exe"))) { $goCmd = @{ Source = (Join-Path $RepoRoot ".tools\go\bin\go.exe") } }
+        if ($goCmd) {
+            Push-Location "agents\go-agent"; & $goCmd.Source test -v ./...; $c1 = $LASTEXITCODE; Pop-Location
+            if ($c1 -ne 0) { exit $c1 }
+            Push-Location "sdk\go"; & $goCmd.Source test -v ./...; $c2 = $LASTEXITCODE; Pop-Location
+            if ($c2 -ne 0) { exit $c2 }
+        }
         Push-Location "apps\web-console"
         & npm.cmd run typecheck
         $code = $LASTEXITCODE

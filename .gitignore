@@ -6,6 +6,8 @@ out/
 .next/
 node_modules/
 .tools/
+agents/go-agent/ghostload-agent
+agents/go-agent/ghostload-agent.exe
 
 # Local runtime data & logs
 .ghostload-data/

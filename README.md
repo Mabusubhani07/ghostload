@@ -167,6 +167,7 @@ Measured on a Windows 11 workstation (12 cores, 15.67 GB RAM, JDK 21.0.9, Node 2
 | Check / Metric | Measured Result |
 |---|---|
 | Java Maven Reactor (`mvn -B test package`) | **5/5 modules built, 12/12 tests passing** (all 8 integration suites) |
+| Go Monitoring Agent & Go SDK (`go test ./...`) | **100% passing & native binary compiled** (`go1.23.4`, live heartbeat & resource flush verified) |
 | Python & Node.js SDK Unit Tests | **100% passing** (`unittest` + `node --test`) |
 | Next.js TypeScript & Production Build | **0 TS errors**, **24/24 routes compiled**, **21/21 console pages HTTP 200** |
 | 11-Service E-Commerce Ground-Truth Benchmark (seed `42`) | **Precision = 100%**, **Recall = 100%**, **F1 = 1.00**, **FPR = 0.0%**, **Detection Latency = 2,372 ms** |
@@ -186,7 +187,7 @@ ghostload/
 │   ├── java/                      # Non-blocking Java 21 SDK (ThreadMXBean CPU + OTLP spans)
 │   ├── python/                    # Python 3 semantic lifecycle SDK + unittest suite
 │   ├── nodejs/                    # Node.js ESM semantic lifecycle SDK + node:test suite
-│   └── go/                        # Go semantic lifecycle SDK
+│   └── go/                        # Go semantic lifecycle SDK + go test suite
 ├── packages/event-contracts/      # Versioned v1 event & lineage DTOs + JSON Schema
 ├── workload-lab/
 │   ├── sample-java-app/           # Real instrumented Spring Boot service (:8091, TCP RST triggers)

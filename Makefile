@@ -15,6 +15,9 @@ build:
 
 test:
 	$(MVN) -B test
+	@if command -v python3 >/dev/null 2>&1; then python3 -m unittest discover -s sdk/python -p "test_*.py" -v; fi
+	@node --test sdk/nodejs/index.test.mjs
+	@if command -v go >/dev/null 2>&1; then (cd agents/go-agent && go test -v ./...) && (cd sdk/go && go test -v ./...); fi
 	cd apps/web-console && npm run typecheck
 
 integration-test:
